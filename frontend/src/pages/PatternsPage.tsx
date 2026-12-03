@@ -56,7 +56,7 @@ export function PatternsPage() {
       <p className="patterns-eyebrow">Personal insights</p>
       <h1 className="patterns-heading">Your recent wellbeing patterns</h1>
       <p className="patterns-subtitle">
-        Drawn from your check-ins and conversations. Descriptive only -- Sol does not assess or
+        Drawn from your check-ins and conversations. Descriptive only -- Lumen does not assess or
         diagnose.
       </p>
 
@@ -141,7 +141,7 @@ export function PatternsPage() {
           {!isLoading && themes.length === 0 && (
             <p className="patterns-empty">
               No conversations in this window yet -- themes show up here once you've chatted with
-              Sol a bit.
+              Lumen a bit.
             </p>
           )}
           {!isLoading && themes.length > 0 && (

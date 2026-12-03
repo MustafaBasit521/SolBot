@@ -10,7 +10,7 @@ export function CrisisHelpPage() {
       <span className="crisis-badge">Get help now</span>
       <h1 className="crisis-heading">You don't have to go through this alone</h1>
       <p className="crisis-subtitle">
-        This page is always here, whether or not anything you've written triggered it. Sol is an
+        This page is always here, whether or not anything you've written triggered it. Lumen is an
         AI and can't keep you safe -- but real people and services can.
       </p>
 
@@ -53,7 +53,7 @@ export function CrisisHelpPage() {
       </div>
 
       <button className="crisis-back" onClick={() => navigate("/")}>
-        <BackArrow /> Back to Sol
+        <BackArrow /> Back to Lumen
       </button>
     </div>
   );

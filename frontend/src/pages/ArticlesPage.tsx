@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ARTICLES, type Article } from "../lib/articlesContent";
+import { ARTICLES as ALL_ARTICLES, type Article } from "../lib/articlesContent";
+import { RESEARCH_FEATURES_ENABLED } from "../lib/features";
 import { BackArrow } from "../components/BackArrow";
 import { BottomNav } from "../components/BottomNav";
 import { ChatFAB } from "../components/ChatFAB";
 import "./ArticlesPage.css";
 
-const CATEGORIES: Article["category"][] = ["Anxiety", "Mood", "How Sol works", "Eco-anxiety"];
+// Eco-anxiety is a research-only topic (lib/features.ts). Filtering the
+// articles too (not just the category list) means a stale selection can't
+// open the hidden article either.
+const RESEARCH_ONLY_CATEGORIES: Article["category"][] = ["Eco-anxiety"];
+const CATEGORIES: Article["category"][] = (
+  ["Anxiety", "Mood", "How Lumen works", "Eco-anxiety"] as Article["category"][]
+).filter((c) => RESEARCH_FEATURES_ENABLED || !RESEARCH_ONLY_CATEGORIES.includes(c));
+const ARTICLES = ALL_ARTICLES.filter((a) => CATEGORIES.includes(a.category));
 
 export function ArticlesPage() {
   const navigate = useNavigate();

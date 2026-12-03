@@ -33,3 +33,7 @@ build/
 
 # Logs
 *.log
+
+# Private project documents (the Lumen AI report contains team names and
+# roll numbers, and this repository is public). Never commit this folder.
+docs/lumen/

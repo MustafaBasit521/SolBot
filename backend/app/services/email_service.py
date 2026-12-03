@@ -11,16 +11,16 @@ def _build_welcome_email(to_email: str, display_name: str | None) -> EmailMessag
     greeting = f"Hi {display_name}," if display_name else "Hi,"
 
     message = EmailMessage()
-    message["Subject"] = "Welcome to Sol"
+    message["Subject"] = "Welcome to Lumen"
     message["From"] = settings.mail_from or settings.smtp_username
     message["To"] = to_email
     message.set_content(
         f"{greeting}\n\n"
-        "Your Sol account has been created.\n\n"
-        "Sol is a supportive conversational assistant for emotional wellbeing. "
+        "Your Lumen account has been created.\n\n"
+        "Lumen is an AI companion for emotional wellbeing. "
         "It's not a therapist and doesn't diagnose -- it's here to listen and "
         "offer support when you want to talk something through.\n\n"
-        "-- The Sol team"
+        "-- The Lumen team"
     )
     return message
 

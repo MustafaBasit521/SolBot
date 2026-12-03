@@ -29,7 +29,7 @@ export function ConsentPage() {
           <div>
             <p className="consent-item-title">What gets processed</p>
             <p className="consent-item-body">
-              The text you write is analysed for emotional and risk signals so Sol can respond in
+              The text you write is analysed for emotional and risk signals so Lumen can respond in
               context. Nothing else is collected beyond your account details.
             </p>
           </div>
@@ -40,7 +40,7 @@ export function ConsentPage() {
           <div>
             <p className="consent-item-title">Voice is optional</p>
             <p className="consent-item-body">
-              Voice chat isn't available yet in this version of Sol -- text conversation is the
+              Voice chat isn't available yet in this version of Lumen -- text conversation is the
               only input right now.
             </p>
           </div>
@@ -65,13 +65,13 @@ export function ConsentPage() {
             onChange={(e) => setChecked(e.target.checked)}
           />
           <label className="consent-checkbox-label" htmlFor="consent-checkbox">
-            I understand Sol is a supportive conversational assistant, not clinical care, and I
+            I understand Lumen is a supportive conversational assistant, not clinical care, and I
             consent to my text being processed as described.
           </label>
         </div>
 
         <button className="consent-continue" onClick={handleContinue} disabled={!checked}>
-          Continue to Sol
+          Continue to Lumen
         </button>
       </div>
     </div>

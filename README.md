@@ -1,10 +1,10 @@
-# SolBot (Sol)
+# Lumen AI
 
 **A calm place to put words to how you feel.**
 
-Sol is an AI-powered mental wellbeing assistant. You can talk with it about stress, worries, loneliness, motivation, academic pressure, relationships, and everyday problems. It detects the emotions in what you write, watches for crisis language, and adjusts how it responds.
+Lumen is an AI companion for university students' emotional wellbeing, built on the SolBot codebase (the repository keeps that name). You can talk with it about stress, worries, loneliness, motivation, academic pressure, relationships, and everyday problems. It detects the emotions in what you write, watches for crisis language, and adjusts how it responds.
 
-> **Sol is not a therapist and does not diagnose.** It offers supportive conversation, not clinical care. It is a university research project and is not a replacement for a licensed psychologist or psychiatrist.
+> **Lumen is an AI, not a therapist, and does not diagnose.** It offers supportive conversation, not clinical care. It is a university research project and is not a replacement for a licensed psychologist or psychiatrist.
 
 ---
 
@@ -115,6 +115,8 @@ npm run dev
 
 Then open <http://localhost:5173>.
 
+**Feature flag:** research-only features inherited from SolBot (the Environmental check-in, the eco-anxiety article and the "Environmental thread" card in chat) are hidden by default. To show them, set `VITE_ENABLE_RESEARCH_FEATURES=true` in `frontend/.env` and restart `npm run dev`. Any other value, or leaving it out, keeps them hidden.
+
 > The frontend expects the API at port **8123**. If the backend runs on a different port, signing up and logging in will fail with "Something went wrong". To fix it, update `VITE_API_BASE_URL` to match.
 
 ## Scripts
@@ -130,7 +132,7 @@ Then open <http://localhost:5173>.
 
 ## Safety & ethics
 
-- Sol never diagnoses and avoids claiming certainty about anyone's mental state.
+- Lumen always says it is an AI, never diagnoses and avoids claiming certainty about anyone's mental state.
 - Crisis responses contain no made-up hotline numbers. Crisis resources need to be configured for each region when the app is deployed.
 - Emotion and risk detection support the conversation. They are not clinical assessments.
 

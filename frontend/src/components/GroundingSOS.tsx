@@ -161,7 +161,7 @@ export function GroundingSOS({ onClose }: Props) {
           </p>
           <div className="grounding-actions">
             <button className="grounding-primary" onClick={() => finish(true)}>
-              Continue talking to Sol
+              Continue talking to Lumen
             </button>
             <button className="grounding-secondary" onClick={() => navigate("/crisis-help")}>
               I'd rather talk to a person

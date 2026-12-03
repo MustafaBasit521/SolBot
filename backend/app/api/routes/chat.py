@@ -87,7 +87,7 @@ def chat(
             logger.exception("LLM call failed for conversation %s", conversation_id)
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Sol couldn't generate a response right now. Your message was saved.",
+                detail="Lumen couldn't generate a response right now. Your message was saved.",
             )
 
     assistant_message = message_repository.create_message(

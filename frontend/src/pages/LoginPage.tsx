@@ -40,7 +40,7 @@ export function LoginPage() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-rule" />
-        <h1 className="login-heading">Sol</h1>
+        <h1 className="login-heading">Lumen</h1>
         <p className="login-subtitle">
           {mode === "login" ? "Welcome back." : "A calm place to put words to how you feel."}
         </p>
@@ -92,8 +92,8 @@ export function LoginPage() {
         </button>
 
         <p className="login-disclaimer">
-          Sol is not a therapist and does not diagnose. It offers supportive conversation, not
-          clinical care.
+          Lumen is an AI, not a therapist, and does not diagnose. It offers supportive
+          conversation, not clinical care.
         </p>
 
         <button className="login-crisis-link" onClick={() => navigate("/crisis-help")}>

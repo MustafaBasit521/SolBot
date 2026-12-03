@@ -5,7 +5,7 @@
 
 export interface Article {
   id: string;
-  category: "Anxiety" | "Mood" | "How Sol works" | "Eco-anxiety";
+  category: "Anxiety" | "Mood" | "How Lumen works" | "Eco-anxiety";
   title: string;
   summary: string;
   body: string[];
@@ -26,7 +26,7 @@ export const ARTICLES: Article[] = [
   },
   {
     id: "what-is-cbt",
-    category: "How Sol works",
+    category: "How Lumen works",
     title: "How CBT thinking works",
     summary: "Thoughts, feelings, and behavior all feed each other.",
     body: [
@@ -50,13 +50,13 @@ export const ARTICLES: Article[] = [
   },
   {
     id: "what-sol-is-and-isnt",
-    category: "How Sol works",
-    title: "What Sol is -- and isn't",
+    category: "How Lumen works",
+    title: "What Lumen is -- and isn't",
     summary: "A supportive space for reflection, not a clinician.",
     body: [
-      "Sol is a conversational tool designed to help you reflect, track patterns in how you're feeling, and practice grounded, evidence-based coping techniques.",
-      "Sol is not a therapist, not a crisis service, and does not diagnose anything. It cannot replace professional care, and it isn't built to handle a genuine emergency.",
-      "The emotion and risk signals shown during a conversation are descriptive, not clinical measurements -- rough, automated readings meant to shape what Sol says next, not a medical assessment of you.",
+      "Lumen is an AI conversational tool designed to help you reflect, track patterns in how you're feeling, and practice grounded, evidence-based coping techniques.",
+      "Lumen is not a therapist, not a crisis service, and does not diagnose anything. It cannot replace professional care, and it isn't built to handle a genuine emergency.",
+      "The emotion and risk signals shown during a conversation are descriptive, not clinical measurements -- rough, automated readings meant to shape what Lumen says next, not a medical assessment of you.",
       "If you're ever in serious distress or immediate danger, the Crisis Help page (reachable from anywhere in the app, even before logging in) is the right place to go, not the chat.",
     ],
   },
@@ -70,7 +70,7 @@ export const ARTICLES: Article[] = [
       "Unlike many anxieties, the underlying threat here is real and collectively shared, not a distortion to be corrected. The goal isn't to talk someone out of caring -- it's to keep the worry from becoming so constant or overwhelming that it stops someone from functioning or finding any hope.",
       "Grounding techniques and CBT-style thought examination can still help with the intensity and constancy of the worry, even when the underlying concern is legitimate.",
       "Channeling the concern into something active -- collective action, community, small concrete steps -- is one of the most consistently reported ways people manage eco-anxiety, more so than trying to reason it away alone.",
-      "A dedicated Environmental check-in space, separate from general mood tracking, is planned for Sol -- this article exists as a starting point ahead of that.",
+      "A dedicated Environmental check-in space, separate from general mood tracking, is planned for Lumen -- this article exists as a starting point ahead of that.",
     ],
   },
 ];

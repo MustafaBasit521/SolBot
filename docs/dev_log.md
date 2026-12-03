@@ -1488,3 +1488,80 @@ JSON risk-classifier prompt, so that's what's wired in.
 
 **Still open:** verified crisis-line numbers; the user's ~8 pre-
 existing empty conversations (asked, not yet deleted).
+
+---
+
+## 2026-12-03 — Lumen Phase 0: rename to Lumen, research features behind a flag
+
+**What:** First step of turning SolBot into **Lumen AI**, a clinically
+supervised companion for a university pilot (plan in `CLAUDE.md`). The
+product is renamed from Sol to Lumen in everything a user sees, the
+disclaimers now say Lumen is an AI, and the research-only features are
+hidden behind a feature flag that is off by default. Work is on the
+`lumen-pilot` branch.
+
+**Why:** The pilot is scoped to text support, safety and supervised
+review. The Environmental check-in and eco-anxiety thread were research
+extensions from the original briefing, not pilot features, so they are
+hidden (not deleted) to keep the pilot app focused. R7 ("always states
+it is an AI") was overstated in the gap analysis: the login and Home
+disclaimers only said "not a therapist", so the text fix was done now.
+
+**How:**
+- Rename (text only, no behaviour change): system prompt name, welcome
+  email, chat 502 message, `config.py`'s default `app_name` ("Lumen
+  API"), `.env.example`, page title, nav brand ("☀ Lumen"), and every
+  page/component string that said Sol. Repo, folder and package names
+  are unchanged, as are the `solbot_token` / `solbot_consent_`
+  localStorage keys -- renaming those would log every user out and
+  re-ask for consent, and the consent key is replaced by a server-side
+  record in Phase 2 anyway. The system prompt's outdated "no risk
+  detection" line is left for the Phase 4 rewrite.
+- R7: the login and Home disclaimers now read "Lumen is an AI, not a
+  therapist, and does not diagnose."
+- Flag: `frontend/src/lib/features.ts` exports `RESEARCH_FEATURES_ENABLED`,
+  true only when `VITE_ENABLE_RESEARCH_FEATURES` is exactly `"true"`
+  (missing or misspelled = off, so the pilot build is the safe default).
+  Frontend-only, because the backend has no environmental, eco-anxiety
+  or multimodal code to gate. When off: the `/environmental` route is
+  not registered (falls through to the catch-all redirect), the Home
+  environmental card and the chat "Environmental thread" card are not
+  rendered, and the Eco-anxiety category and article are filtered out
+  of Articles. `EnvironmentalPage` itself is untouched.
+- Home's grid used a named `env` area, which would have left an empty
+  row/cell. Added a `home-grid--no-env` layout (mobile: drop the row;
+  desktop: the mood card spans the freed column).
+- Also: `docs/lumen/` added to `.gitignore` (the private report lives
+  there and this repo is public); `CLAUDE.md` gap table corrected (R5
+  extra failure modes, R7, R10 streak strip, missing 18+ gate, email in
+  logs) and the Phase 1/Phase 4 plans extended.
+
+**Where:** `backend/app/{prompts/system_prompt.py,services/email_service.py,
+api/routes/chat.py,core/config.py}`, `backend/.env.example`,
+`frontend/index.html`, `frontend/.env.example`, `frontend/src/vite-env.d.ts`,
+`frontend/src/lib/{features.ts (new),articlesContent.ts}`,
+`frontend/src/App.tsx`, `frontend/src/components/{BottomNav,ChatFAB,
+GroundingSOS}.tsx`, `frontend/src/pages/{Login,Home,Chat,CrisisHelp,
+Patterns,Settings,Journal,Consent,Articles}Page.tsx`,
+`frontend/src/pages/HomePage.css`, `README.md`, `CLAUDE.md`, `.gitignore`
+
+**Tested:**
+- `npm run build` passes. `npm run lint`: 0 errors, the same 4
+  pre-existing warnings as `master` (checked against a clean `master`
+  worktree), none in changed code.
+- Build output with the flag off contains none of the Environmental
+  card/thread strings or the `/environmental` route; with
+  `VITE_ENABLE_RESEARCH_FEATURES=true` all of them are back.
+- Headless browser against the live backend at 1440px and 375px:
+  28/28 checks -- no "Sol" on login/Home/Chat/Crisis pages, tab title
+  "Lumen", AI disclaimers present, env card and thread hidden, Home grid
+  has no `env` area, `/environmental` redirects to Home, Eco-anxiety
+  hidden from Articles, zero console errors. Temporary test account
+  (created directly in the DB, so no welcome email was sent) deleted
+  afterward.
+- No `pytest` yet (arrives in Phase 1). Backend changes are string-only.
+
+**Still open:** you need to set `APP_NAME=Lumen API` in your own
+`backend/.env` (it overrides the new default); `backend/.env.example`
+still lacks `GEMINI_API_KEY`; the nav badge still reads "Research
+prototype"; helpline numbers remain unverified (Phase 1).

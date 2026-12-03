@@ -12,6 +12,7 @@ import type { ChatResponse, Conversation, Message } from "../api/types";
 import { BackArrow } from "../components/BackArrow";
 import { BottomNav } from "../components/BottomNav";
 import { GroundingSOS } from "../components/GroundingSOS";
+import { RESEARCH_FEATURES_ENABLED } from "../lib/features";
 import "./ChatPage.css";
 
 const CRISIS_RISK_THRESHOLD = 3;
@@ -153,7 +154,7 @@ export function ChatPage() {
     } catch (err) {
       setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMessage.id));
       setDraft(content);
-      setError(err instanceof ApiError ? err.message : "Sol couldn't reply right now.");
+      setError(err instanceof ApiError ? err.message : "Lumen couldn't reply right now.");
     } finally {
       setIsSending(false);
     }
@@ -170,14 +171,14 @@ export function ChatPage() {
           <BackArrow /> Home
         </button>
         <div className="chat-header-center">
-          <h1 className="chat-heading">Sol</h1>
+          <h1 className="chat-heading">Lumen</h1>
           <p className="chat-subtitle">Supportive conversation · not clinical care</p>
         </div>
         <div className="chat-header-spacer" aria-hidden="true" />
       </header>
 
       <aside className="chat-sidebar">
-        <h2 className="chat-sidebar-heading">Sol</h2>
+        <h2 className="chat-sidebar-heading">Lumen</h2>
         <button className="chat-new-conversation" onClick={handleNewConversation}>
           New conversation
         </button>
@@ -250,7 +251,7 @@ export function ChatPage() {
               </div>
             ),
           )}
-          {isSending && <p className="chat-muted">Sol is thinking...</p>}
+          {isSending && <p className="chat-muted">Lumen is thinking...</p>}
           <div ref={bottomRef} />
         </div>
 
@@ -319,7 +320,7 @@ export function ChatPage() {
         </div>
 
         <div className="chat-context-card">
-          <p className="chat-context-card-title">Sol remembers</p>
+          <p className="chat-context-card-title">Lumen remembers</p>
           <p className="chat-context-note">
             Long-term memory across conversations is still in development.
           </p>
@@ -328,15 +329,17 @@ export function ChatPage() {
         <div className="chat-context-card chat-context-card-safety">
           <p className="chat-context-card-title">Safety monitoring active</p>
           <p className="chat-context-note">
-            If language suggests risk to your immediate wellbeing, Sol pauses the conversation and
+            If language suggests risk to your immediate wellbeing, Lumen pauses the conversation and
             shows support options.
           </p>
         </div>
 
-        <div className="chat-context-card">
-          <p className="chat-context-card-title">Environmental thread</p>
-          <p className="chat-context-note">This feature is still in development.</p>
-        </div>
+        {RESEARCH_FEATURES_ENABLED && (
+          <div className="chat-context-card">
+            <p className="chat-context-card-title">Environmental thread</p>
+            <p className="chat-context-note">This feature is still in development.</p>
+          </div>
+        )}
       </aside>
 
       {showGrounding && <GroundingSOS onClose={() => setShowGrounding(false)} />}
