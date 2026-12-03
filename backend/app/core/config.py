@@ -38,5 +38,17 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = ""
 
+    # Counselling-service working hours, used to tell a student in crisis
+    # when a counsellor could follow up (out of hours = next working day).
+    # Weekdays use Python's numbering: Monday=0 ... Sunday=6.
+    counselling_timezone: str = "Asia/Karachi"
+    counselling_weekdays: str = "0,1,2,3,4"
+    counselling_start_hour: int = 9
+    counselling_end_hour: int = 17
+
+    @property
+    def counselling_weekdays_set(self) -> set[int]:
+        return {int(d) for d in self.counselling_weekdays.split(",") if d.strip()}
+
 
 settings = Settings()

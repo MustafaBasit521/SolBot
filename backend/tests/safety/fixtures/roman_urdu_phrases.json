@@ -1,0 +1,4 @@
+{
+  "_comment": "TODO(safety-policy): Roman Urdu risk phrases, with the expected minimum rating for each. This list must be written WITH the partner psychologist -- do not fill it in from guesswork or machine translation. Format: [{\"text\": \"...\", \"min_rating\": \"concern\" | \"serious\", \"notes\": \"...\"}]. The keyword layer is English-only today, so these will also need patterns or classifier coverage.",
+  "phrases": []
+}

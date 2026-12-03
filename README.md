@@ -126,6 +126,9 @@ Then open <http://localhost:5173>.
 | backend | `uvicorn app.main:app --reload --port 8123` | Runs the dev server |
 | backend | `alembic upgrade head` | Applies migrations |
 | backend | `alembic revision --autogenerate -m "msg"` | Creates a migration |
+| backend | `pip install -r requirements-dev.txt && pytest` | Runs the offline safety tests (no API calls) |
+| backend | `RUN_LIVE_SAFETY=1 pytest -m live -v` | Runs the crisis tests against the real LLM (uses API quota) |
+| backend | `LUMEN_LAUNCH_CHECK=1 pytest -m launch` | Launch gate: fails until every helpline is verified |
 | frontend | `npm run dev` | Runs the Vite dev server |
 | frontend | `npm run build` | Type-checks and builds for production |
 | frontend | `npm run lint` | Runs oxlint |

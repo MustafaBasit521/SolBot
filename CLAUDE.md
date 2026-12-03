@@ -147,6 +147,12 @@ starting the next phase. Do not jump ahead.
   are. Do not add new features that are not in this plan without asking.
 
 ### Phase 1: Safety hardening (do this before anything else that touches chat)
+
+> **Status (2026-12-03): built on `lumen-pilot`.** Offline suite: 79 passed, 9 xfail (known gaps, see
+> below), launch gate + Roman Urdu skipped. Still open: run the **live** suite on a paid/unthrottled key
+> (the free tier hit its rate limit mid-run); Roman Urdu phrases (psychologist); helpline verification
+> (team, by phone); outage floor decision (`TODO(safety-policy)` in `assess_risk`); the classifier-prompt
+> wording for "means" questions needs psychologist review.
 - Map internal levels to the report's three ratings: `0–1 → no_risk`, `2 → concern`, `3 → serious`.
   Keep the 0–3 integers in the DB.
 - Fail-safe fix in `safety_service`. Today an unparseable classifier output returns `0` and an `APIError`

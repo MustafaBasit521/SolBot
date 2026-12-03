@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { BackArrow } from "../components/BackArrow";
+import { HelplineList } from "../components/HelplineList";
 import "./CrisisHelpPage.css";
 
 export function CrisisHelpPage() {
@@ -34,9 +35,7 @@ export function CrisisHelpPage() {
               Trained people are available to talk this through with you, usually free and
               confidential.
             </p>
-            <span className="crisis-placeholder">
-              [ Crisis line numbers not yet configured -- awaiting verified regional numbers ]
-            </span>
+            <HelplineList />
           </div>
         </div>
 

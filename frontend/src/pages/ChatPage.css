@@ -435,3 +435,61 @@
   margin: 0;
   line-height: 1.4;
 }
+
+/* Counsellor offer on the serious-risk card: the student decides (rule 6). */
+.chat-safety-offer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--night-base);
+}
+
+.chat-safety-offer-question {
+  color: var(--night-text);
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.chat-safety-offer-note,
+.chat-safety-offer-done {
+  color: var(--night-secondary);
+  font-size: 0.88rem;
+  margin: 0 0 10px;
+}
+
+.chat-safety-offer-done {
+  margin-top: 16px;
+}
+
+.chat-safety-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chat-safety-yes,
+.chat-safety-no {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.chat-safety-yes {
+  background: var(--ember-action);
+  color: var(--night-deep);
+  border: none;
+  font-weight: 600;
+}
+
+.chat-safety-no {
+  background: transparent;
+  color: var(--night-secondary);
+  border: 1px solid var(--night-meta);
+}
+
+.chat-safety-yes:disabled,
+.chat-safety-no:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

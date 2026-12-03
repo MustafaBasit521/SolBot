@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,6 +15,7 @@ def create_risk_record(
     method: str,
     matched_terms: list[str] | None,
     rationale: str | None,
+    classifier_status: str | None = None,
 ) -> RiskRecord:
     record = RiskRecord(
         message_id=message_id,
@@ -21,6 +23,7 @@ def create_risk_record(
         method=method,
         matched_terms=matched_terms,
         rationale=rationale,
+        classifier_status=classifier_status,
     )
     db.add(record)
     db.commit()
@@ -37,3 +40,30 @@ def get_risk_levels_for_messages(
         RiskRecord.message_id.in_(message_ids)
     )
     return dict(db.execute(stmt).all())
+
+
+def get_risk_record_for_conversation(
+    db: Session, *, risk_record_id: uuid.UUID, conversation_id: uuid.UUID
+) -> RiskRecord | None:
+    """The risk record, only if its message belongs to this conversation.
+
+    The caller has already checked the conversation is the user's own, so
+    this join is what stops one user touching another user's record.
+    """
+    from app.models.message import Message
+
+    stmt = (
+        select(RiskRecord)
+        .join(Message, Message.id == RiskRecord.message_id)
+        .where(RiskRecord.id == risk_record_id, Message.conversation_id == conversation_id)
+    )
+    return db.execute(stmt).scalar_one_or_none()
+
+
+def mark_contact_requested(db: Session, record: RiskRecord) -> RiskRecord:
+    # Idempotent: a second tap keeps the first request time.
+    if record.contact_requested_at is None:
+        record.contact_requested_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(record)
+    return record

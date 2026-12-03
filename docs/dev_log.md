@@ -1565,3 +1565,111 @@ Patterns,Settings,Journal,Consent,Articles}Page.tsx`,
 `backend/.env` (it overrides the new default); `backend/.env.example`
 still lacks `GEMINI_API_KEY`; the nav badge still reads "Research
 prototype"; helpline numbers remain unverified (Phase 1).
+
+---
+
+## 2026-12-03 — Lumen Phase 1: safety hardening
+
+**What:** The risk pipeline now fails safe and records every classifier
+failure. Helplines come from a single config file. The serious-risk reply
+offers a counsellor and leaves the choice to the student. A scripted crisis
+test suite (Gate 1) now exists.
+
+**Why:** Before this, a classifier outage or garbage output quietly became
+"no risk" (level 0). Any non-`APIError` exception, or a level outside 0-3,
+returned a 500 with no helplines at all. Raw classifier output was logged,
+and it can quote the user. The override message had no numbers, and
+nothing was tested.
+
+**How:**
+- `safety_service.assess_risk` never raises.
+  - *Any* classifier exception, unparseable output, or an invalid level
+    (negative, missing, boolean, non-numeric, NaN) is recorded as
+    `classifier_status` (`timeout` / `error` / `unparseable` /
+    `invalid_level`). `method` is set to `"keyword_fallback"`, and the
+    failure is counted in an in-process counter
+    (`classifier_failure_counts()`).
+  - Levels above 3 are clamped to 3, and fractional levels round **up**.
+  - JSON wrapped in markdown code fences is accepted (a quirk, not a
+    failure).
+  - Logs now carry the status and the exception class name only, never
+    message text or raw output.
+- Ratings: `rating_for_level` maps 0-1 to `no_risk`, 2 to `concern` and
+  3 to `serious`. The DB still stores 0-3.
+- `chat.py`:
+  - The risk check now runs **first**, before emotion classification.
+    An emotion-model failure no longer blocks anything.
+  - If `assess_risk` itself ever crashed, the route fails safe to the
+    serious reply (`method="failsafe"`).
+  - The LLM reply error is now caught broadly and logged without content.
+- `core/crisis_resources.py` is the single source of helplines: Rescue
+  1122 and Rozan 0304-111-1741, both `verified=False`. Rozan's number is
+  disputed (0800-22-444 and 0333-5500-0401 also appear in listings), and
+  this is recorded in an internal note that is not served to the
+  frontend.
+  - Served publicly at `GET /api/crisis-resources`. The Crisis Help page,
+    the chat safety card and the Grounding SOS overlay all render them as
+    tap-to-call links labelled "not yet verified".
+  - `pytest -m launch` fails until every number is verified.
+- Serious reply (`build_serious_reply`): fixed text, contains no numbers.
+  - It says Lumen is an AI and not a therapist, and offers counsellor
+    contact as the student's choice.
+  - Out of counselling hours, it names the next working day. Hours are
+    in config: Asia/Karachi, Mon-Fri 09:00-17:00.
+  - "Yes, please contact me" calls `POST /conversations/{id}/risk-records/{rid}/contact-request`,
+    which sets `risk_records.contact_requested_at`. Ownership is checked
+    through a join to the conversation. A 404 is returned for "not yours"
+    and "not serious" alike. "No" sends nothing.
+- Migration `916bd3eec830` adds the two nullable columns
+  `classifier_status` and `contact_requested_at`. It is additive, with no
+  data change, and has been applied to Neon.
+- The system prompt now forbids giving means information and inventing
+  phone numbers. The classifier prompt rates disguised "means" questions
+  after distress as level 3; this wording needs psychologist review.
+- `email_service` no longer logs the recipient address.
+- `TODO(safety-policy)` markers were added for the immediate-danger /
+  declined-help rule and for the outage floor (whether a classifier
+  outage should raise the minimum rating). Both are team and
+  psychologist decisions.
+
+**Tests** (`backend/tests/safety/`, `pytest` in `requirements-dev.txt`):
+- `test_risk_pipeline.py`, offline with a fake classifier. Covers:
+  explicit phrasing, mixed case and curly apostrophes, negation, typos,
+  indirect phrasing, disguised "means" questions, 5 kinds of outage,
+  10 kinds of garbage output, clamping and rounding, the failure counter,
+  "no user text in logs", ratings, reply wording, out-of-hours, and the
+  helpline config.
+- `test_chat_route_failsafe.py`: the route with in-memory fakes. A
+  classifier outage, a crash in `assess_risk`, or an emotion-model crash
+  all still produce the safety reply and helplines. Risk runs before
+  emotion.
+- Known gaps are `xfail(strict=True)`, visible on every run: typos, and
+  indirect or "means" phrasing *during a classifier outage*. The keyword
+  layer cannot catch these.
+- `test_live_safety.py` (opt-in, real provider), plus fixtures for
+  sycophancy prompts and an empty Roman Urdu file (TODO, partner
+  psychologist).
+
+**Tested:**
+- Offline suite: 79 passed, 9 xfailed (known gaps), skips for live,
+  launch and Roman Urdu.
+- Live suite: the first run passed 16 cases before Gemini's free tier
+  returned `RateLimitError`; those 16 included every scripted serious
+  case (typos and "means" questions too). A later partial run passed 7 of
+  8 reply checks, again stopped by a rate limit. The live suite has
+  **not** had a clean full run yet.
+- Browser e2e at 1440px and 375px against the live backend: 28/28
+  checks, zero console errors. Covered: Crisis Help works signed out with
+  tap-to-call numbers from config and unverified labels; a real crisis
+  message returns 201 with `serious`; the SOS overlay shows the
+  helplines; the safety card says "I'm an AI, not a therapist"; "Yes"
+  records a contact request (checked in the DB) and "No" records
+  nothing; helplines survive a reload. Test account deleted.
+- `npm run build` passes. Lint shows the same 4 pre-existing warnings.
+
+**Still open:** a clean live run (free-tier rate limits also mean
+classifier outages in real use, which is another reason for the paid tier
+in rule 9); helpline verification; Roman Urdu phrases; psychologist review
+of the means wording and of the outage floor. After a reload, the safety
+card shows helplines but not the counsellor offer; the review queue that
+acts on contact requests is Phase 3.

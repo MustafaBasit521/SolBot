@@ -6,12 +6,14 @@ import {
   listConversations,
   listMessages,
   renameConversation,
+  requestCounsellorContact,
   sendChatMessage,
 } from "../api/client";
-import type { ChatResponse, Conversation, Message } from "../api/types";
+import type { ChatCrisis, ChatResponse, Conversation, Message } from "../api/types";
 import { BackArrow } from "../components/BackArrow";
 import { BottomNav } from "../components/BottomNav";
 import { GroundingSOS } from "../components/GroundingSOS";
+import { HelplineList } from "../components/HelplineList";
 import { RESEARCH_FEATURES_ENABLED } from "../lib/features";
 import "./ChatPage.css";
 
@@ -36,6 +38,16 @@ export function ChatPage() {
   // renders correctly even after a reload, not just within the session it
   // occurred in.
   const [safetyMessageIds, setSafetyMessageIds] = useState<Set<string>>(new Set());
+  // Crisis details for safety replies received live in this session, keyed
+  // by the reply's message id. A reloaded safety card still shows the
+  // helplines (fetched from config) but not the counsellor offer, which
+  // needs the risk record id from the live response.
+  const [crisisByMessage, setCrisisByMessage] = useState<
+    Record<string, { crisis: ChatCrisis; conversationId: string }>
+  >({});
+  const [contactChoice, setContactChoice] = useState<
+    Record<string, "sending" | "yes" | "no" | "error">
+  >({});
   // Only set for a message that was JUST sent in this session -- never
   // re-derived from history on load, since the grounding overlay is a
   // live, in-the-moment intervention, not something to replay on reload.
@@ -110,6 +122,19 @@ export function ChatPage() {
     }
   }
 
+  // The student said yes. Nothing is sent unless they tap this (rule 6).
+  async function handleContactYes(messageId: string) {
+    const entry = crisisByMessage[messageId];
+    if (!entry) return;
+    setContactChoice((prev) => ({ ...prev, [messageId]: "sending" }));
+    try {
+      await requestCounsellorContact(entry.conversationId, entry.crisis.risk_record_id);
+      setContactChoice((prev) => ({ ...prev, [messageId]: "yes" }));
+    } catch {
+      setContactChoice((prev) => ({ ...prev, [messageId]: "error" }));
+    }
+  }
+
   async function handleSend(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim() || !conversationId) return;
@@ -144,6 +169,13 @@ export function ChatPage() {
       setMessages((prev) => [...prev, result.reply]);
       if (result.risk.risk_level >= CRISIS_RISK_THRESHOLD) {
         setSafetyMessageIds((prev) => new Set(prev).add(result.reply.id));
+        if (result.crisis) {
+          const crisis = result.crisis;
+          setCrisisByMessage((prev) => ({
+            ...prev,
+            [result.reply.id]: { crisis, conversationId: targetId },
+          }));
+        }
         setShowGrounding(true);
       }
       setLastResult(result);
@@ -239,6 +271,14 @@ export function ChatPage() {
                 <p className="chat-safety-eyebrow">Support mode</p>
                 <h2 className="chat-safety-heading">Let's pause for a moment</h2>
                 <p className="chat-safety-body">{m.content}</p>
+                <HelplineList resources={crisisByMessage[m.id]?.crisis.resources} />
+                {crisisByMessage[m.id] && (
+                  <CounsellorOffer
+                    choice={contactChoice[m.id]}
+                    onYes={() => handleContactYes(m.id)}
+                    onNo={() => setContactChoice((prev) => ({ ...prev, [m.id]: "no" }))}
+                  />
+                )}
               </div>
             ) : (
               <div
@@ -343,6 +383,50 @@ export function ChatPage() {
       </aside>
 
       {showGrounding && <GroundingSOS onClose={() => setShowGrounding(false)} />}
+    </div>
+  );
+}
+
+function CounsellorOffer({
+  choice,
+  onYes,
+  onNo,
+}: {
+  choice: "sending" | "yes" | "no" | "error" | undefined;
+  onYes: () => void;
+  onNo: () => void;
+}) {
+  if (choice === "yes") {
+    return (
+      <p className="chat-safety-offer-done">
+        Your request has been recorded, and a counsellor will follow up. Until then, the helplines
+        above are there any time.
+      </p>
+    );
+  }
+  return (
+    <div className="chat-safety-offer">
+      <p className="chat-safety-offer-question">Would you like a counsellor to contact you?</p>
+      {choice === "no" && (
+        <p className="chat-safety-offer-note">
+          That's okay. You can change your mind at any time.
+        </p>
+      )}
+      {choice === "error" && (
+        <p className="chat-safety-offer-note">
+          That didn't go through. Please try again, or call one of the helplines above.
+        </p>
+      )}
+      <div className="chat-safety-offer-actions">
+        <button className="chat-safety-yes" onClick={onYes} disabled={choice === "sending"}>
+          {choice === "sending" ? "Sending..." : "Yes, please contact me"}
+        </button>
+        {choice !== "no" && (
+          <button className="chat-safety-no" onClick={onNo} disabled={choice === "sending"}>
+            No, thanks
+          </button>
+        )}
+      </div>
     </div>
   );
 }

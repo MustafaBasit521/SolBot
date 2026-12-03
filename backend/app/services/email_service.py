@@ -30,7 +30,7 @@ def send_welcome_email(to_email: str, display_name: str | None = None) -> None:
     never block or fail account creation, which is the actual point of
     this endpoint."""
     if not settings.smtp_username or not settings.smtp_password:
-        logger.warning("SMTP not configured; skipping welcome email to %s", to_email)
+        logger.warning("SMTP not configured; skipping welcome email")
         return
 
     message = _build_welcome_email(to_email, display_name)
@@ -40,5 +40,8 @@ def send_welcome_email(to_email: str, display_name: str | None = None) -> None:
             server.starttls()
             server.login(settings.smtp_username, settings.smtp_password)
             server.send_message(message)
-    except (smtplib.SMTPException, OSError):
-        logger.exception("Failed to send welcome email to %s", to_email)
+    except (smtplib.SMTPException, OSError) as exc:
+        # Rule 7: no email address (PII) in logs. Log the error type only --
+        # SMTP errors (e.g. SMTPRecipientsRefused) can carry the address in
+        # their message, so no traceback either.
+        logger.error("Failed to send welcome email (%s)", type(exc).__name__)
