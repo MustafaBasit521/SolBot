@@ -6,6 +6,7 @@ import type { CheckIn, Conversation, EmotionalTheme, MoodTrendPoint } from "../a
 import { BottomNav } from "../components/BottomNav";
 import { ChatFAB } from "../components/ChatFAB";
 import { Sparkline } from "../components/Sparkline";
+import { RESEARCH_FEATURES_ENABLED } from "../lib/features";
 import { dateLine, moodTrendCaption, relativeTime, timeOfDayGreeting } from "../lib/homeCopy";
 import "./HomePage.css";
 
@@ -75,7 +76,7 @@ export function HomePage() {
         </div>
       </header>
 
-      <div className="home-grid">
+      <div className={`home-grid${RESEARCH_FEATURES_ENABLED ? "" : " home-grid--no-env"}`}>
         <div className="home-card home-area-mood">
           <p className="home-card-title">How are you feeling today?</p>
           <div className="home-mood-row">
@@ -120,16 +121,18 @@ export function HomePage() {
           </div>
         </div>
 
-        <button
-          className="home-card home-env-card home-area-env"
-          onClick={() => navigate("/environmental")}
-        >
-          <span className="home-env-icon">🌱</span>
-          <span className="home-card-title">Environmental wellbeing check-in</span>
-          <span className="home-muted">
-            Optional. For when the state of the world is sitting heavily.
-          </span>
-        </button>
+        {RESEARCH_FEATURES_ENABLED && (
+          <button
+            className="home-card home-env-card home-area-env"
+            onClick={() => navigate("/environmental")}
+          >
+            <span className="home-env-icon">🌱</span>
+            <span className="home-card-title">Environmental wellbeing check-in</span>
+            <span className="home-muted">
+              Optional. For when the state of the world is sitting heavily.
+            </span>
+          </button>
+        )}
 
         <div className="home-card home-area-trend">
           <p className="home-card-title">Mood trend</p>
@@ -177,7 +180,7 @@ export function HomePage() {
         <div className="home-card home-reminder-card home-area-reminder">
           <p className="home-card-title">A reminder</p>
           <p className="home-muted">
-            Sol offers supportive conversation and does not diagnose. If something feels urgent, a
+            Lumen is an AI, not a therapist, and does not diagnose. If something feels urgent, a
             qualified professional or someone you trust is the better next step.
           </p>
         </div>

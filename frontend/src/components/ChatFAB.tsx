@@ -12,7 +12,7 @@ export function ChatFAB() {
     <button
       className="chat-fab"
       onClick={() => navigate("/chat/new")}
-      aria-label="Start a chat with Sol"
+      aria-label="Start a chat with Lumen"
     >
       💬
     </button>

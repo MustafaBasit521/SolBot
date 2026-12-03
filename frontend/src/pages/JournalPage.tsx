@@ -87,7 +87,7 @@ export function JournalPage() {
         <p className="journal-eyebrow">Journal</p>
         <h1 className="journal-heading">A private space to write</h1>
         <p className="journal-subtitle">
-          Just for you -- not part of the conversation with Sol, and not analysed.
+          Just for you -- not part of the conversation with Lumen, and not analysed.
         </p>
       </header>
 

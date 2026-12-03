@@ -15,6 +15,7 @@ import { ExercisesPage } from "./pages/ExercisesPage";
 import { CrisisHelpPage } from "./pages/CrisisHelpPage";
 import { ArticlesPage } from "./pages/ArticlesPage";
 import { GoalsPage } from "./pages/GoalsPage";
+import { RESEARCH_FEATURES_ENABLED } from "./lib/features";
 
 export default function App() {
   return (
@@ -74,14 +75,18 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/environmental"
-            element={
-              <ProtectedRoute>
-                <EnvironmentalPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* Research-only (hidden for the pilot, see lib/features.ts). When off,
+              /environmental is not registered and falls through to the catch-all. */}
+          {RESEARCH_FEATURES_ENABLED && (
+            <Route
+              path="/environmental"
+              element={
+                <ProtectedRoute>
+                  <EnvironmentalPage />
+                </ProtectedRoute>
+              }
+            />
+          )}
           <Route
             path="/journal"
             element={
