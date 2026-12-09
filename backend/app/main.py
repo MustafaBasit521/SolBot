@@ -7,6 +7,7 @@ from app.api.routes import (
     auth,
     chat,
     check_ins,
+    crisis_resources,
     conversations,
     goals,
     grounding,
@@ -40,6 +41,7 @@ app.include_router(conversations.router, prefix="/api")
 app.include_router(messages.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
 app.include_router(check_ins.router, prefix="/api")
+app.include_router(crisis_resources.router, prefix="/api")
 app.include_router(insights.router, prefix="/api")
 app.include_router(journal.router, prefix="/api")
 app.include_router(goals.router, prefix="/api")

@@ -1,6 +1,7 @@
 import type {
   CheckIn,
   ChatResponse,
+  CrisisResource,
   Conversation,
   EmotionalTheme,
   Goal,
@@ -129,6 +130,22 @@ export function sendChatMessage(conversationId: string, content: string): Promis
   return request<ChatResponse>(`/conversations/${conversationId}/chat`, {
     method: "POST",
     body: JSON.stringify({ content }),
+  });
+}
+
+// Public endpoint (no login needed) -- the Crisis Help page must work
+// signed out. Numbers are never hard-coded in the frontend.
+export function getCrisisResources(): Promise<CrisisResource[]> {
+  return request<CrisisResource[]>("/crisis-resources");
+}
+
+// Sent ONLY when the student taps "Yes" to the counsellor offer.
+export function requestCounsellorContact(
+  conversationId: string,
+  riskRecordId: string,
+): Promise<{ risk_record_id: string; contact_requested: boolean }> {
+  return request(`/conversations/${conversationId}/risk-records/${riskRecordId}/contact-request`, {
+    method: "POST",
   });
 }
 

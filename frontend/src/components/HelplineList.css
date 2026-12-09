@@ -1,0 +1,68 @@
+/* Helplines sit on the dark "night" safety surfaces (safety card, Crisis
+   Help page, Grounding SOS). Ember is the safety-only accent. */
+.helpline-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.helpline-item {
+  display: grid;
+  gap: 4px;
+}
+
+.helpline-call {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  /* Big enough to tap easily on a phone. */
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--ember-action);
+  background: var(--night-deep);
+  color: var(--night-text);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.helpline-call:hover,
+.helpline-call:focus-visible {
+  background: var(--night-base);
+}
+
+.helpline-name {
+  font-weight: 600;
+}
+
+.helpline-number {
+  font-family: var(--font-mono);
+  color: var(--ember-emphasis);
+  white-space: nowrap;
+}
+
+.helpline-desc {
+  font-size: 0.8rem;
+  color: var(--night-secondary);
+  padding: 0 4px;
+}
+
+.helpline-unverified {
+  font-size: 0.72rem;
+  color: var(--ember-heading);
+  padding: 0 4px;
+}
+
+.helpline-list-compact .helpline-call {
+  min-height: 42px;
+  padding: 8px 12px;
+}
+
+.helpline-status {
+  font-size: 0.85rem;
+  color: var(--night-secondary);
+  margin-top: 10px;
+}

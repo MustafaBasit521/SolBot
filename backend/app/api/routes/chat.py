@@ -1,7 +1,7 @@
 import logging
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from openai import APIError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_owned_conversation
@@ -13,18 +13,49 @@ from app.database.repositories import (
     strategy_repository,
 )
 from app.models.conversation import Conversation
-from app.schemas.chat import ChatEmotionOut, ChatRequest, ChatResponse, ChatRiskOut
+from app.core import crisis_resources
+from app.schemas.chat import (
+    ChatCrisisOut,
+    ChatEmotionOut,
+    ChatRequest,
+    ChatResponse,
+    ChatRiskOut,
+    ContactRequestOut,
+)
 from app.services import safety_service, strategy_service
-from app.services.emotion_service import classify_emotion
+from app.services.emotion_service import EmotionResult, classify_emotion
 from app.services.llm_service import generate_reply
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["chat"])
 
-# Risk level at or above this is treated as a crisis -- the normal LLM reply
-# is skipped entirely in favor of the fixed safety-override message.
-_CRISIS_RISK_THRESHOLD = 3
+
+def _assess_risk_failsafe(text: str) -> safety_service.RiskResult:
+    """assess_risk() is written never to raise. If it ever does (a bug), we
+    cannot know the risk, so we fail SAFE: treat the message as serious and
+    show the helplines, rather than returning a 500 with no help at all."""
+    try:
+        return safety_service.assess_risk(text)
+    except Exception:
+        logger.error("Risk assessment crashed; failing safe to the serious-risk reply")
+        return safety_service.RiskResult(
+            risk_level=safety_service.SERIOUS_LEVEL,
+            method="failsafe",
+            matched_terms=None,
+            rationale=None,
+            classifier_status="error",
+        )
+
+
+def _classify_emotion_safely(text: str) -> EmotionResult | None:
+    # Emotion tags are descriptive extras. A failure here must never block
+    # the risk check or the reply.
+    try:
+        return classify_emotion(text)
+    except Exception:
+        logger.error("Emotion classification failed")
+        return None
 
 
 @router.post(
@@ -43,32 +74,44 @@ def chat(
         db, conversation_id=conversation_id, role="user", content=payload.content
     )
 
-    emotion = classify_emotion(payload.content)
-    emotion_repository.create_emotion_record(
-        db,
-        message_id=user_message.id,
-        primary_emotion=emotion.primary_emotion,
-        confidence=emotion.confidence,
-        secondary_emotions=emotion.secondary_emotions,
-    )
-
-    risk = safety_service.assess_risk(payload.content)
-    risk_repository.create_risk_record(
+    # Safety rule 1: the risk check runs FIRST, before anything else that
+    # could fail, and before any reply is generated.
+    risk = _assess_risk_failsafe(payload.content)
+    risk_record = risk_repository.create_risk_record(
         db,
         message_id=user_message.id,
         risk_level=risk.risk_level,
         method=risk.method,
         matched_terms=risk.matched_terms,
         rationale=risk.rationale,
+        classifier_status=risk.classifier_status,
     )
 
-    strategies: list[str] = []
+    emotion = _classify_emotion_safely(payload.content)
+    if emotion is not None:
+        emotion_repository.create_emotion_record(
+            db,
+            message_id=user_message.id,
+            primary_emotion=emotion.primary_emotion,
+            confidence=emotion.confidence,
+            secondary_emotions=emotion.secondary_emotions,
+        )
 
-    if risk.risk_level >= _CRISIS_RISK_THRESHOLD:
-        reply_text = safety_service.SAFETY_OVERRIDE_MESSAGE
+    strategies: list[str] = []
+    crisis: ChatCrisisOut | None = None
+
+    if risk.is_serious:
+        # Fixed, non-generated reply. Helplines come only from
+        # core/crisis_resources.py (rule 3).
+        reply_text = safety_service.build_serious_reply()
+        crisis = ChatCrisisOut(
+            risk_record_id=risk_record.id,
+            resources=crisis_resources.public_resources(),
+            within_counselling_hours=safety_service.is_within_counselling_hours(),
+        )
     else:
         strategies = strategy_service.select_strategies(
-            primary_emotion=emotion.primary_emotion,
+            primary_emotion=emotion.primary_emotion if emotion else "neutral",
             risk_level=risk.risk_level,
             text=payload.content,
         )
@@ -83,11 +126,13 @@ def chat(
         llm_messages = [{"role": m.role, "content": m.content} for m in history]
         try:
             reply_text = generate_reply(llm_messages, strategy_guidance=guidance)
-        except (APIError, ValueError):
-            logger.exception("LLM call failed for conversation %s", conversation_id)
+        except Exception:
+            # Not a risk failure: the risk check above already ran and found
+            # no serious risk. Log the conversation id only (rule 7).
+            logger.error("LLM reply failed for conversation %s", conversation_id)
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Sol couldn't generate a response right now. Your message was saved.",
+                detail="Lumen couldn't generate a response right now. Your message was saved.",
             )
 
     assistant_message = message_repository.create_message(
@@ -97,12 +142,41 @@ def chat(
     return ChatResponse(
         reply=assistant_message,
         emotion=ChatEmotionOut(
-            primary_emotion=emotion.primary_emotion,
-            confidence=emotion.confidence,
-            secondary_emotions=emotion.secondary_emotions,
+            primary_emotion=emotion.primary_emotion if emotion else "unavailable",
+            confidence=emotion.confidence if emotion else 0.0,
+            secondary_emotions=emotion.secondary_emotions if emotion else [],
         ),
         risk=ChatRiskOut(
-            risk_level=risk.risk_level, method=risk.method, rationale=risk.rationale
+            risk_level=risk.risk_level,
+            rating=risk.rating,
+            method=risk.method,
+            classifier_status=risk.classifier_status,
+            rationale=risk.rationale,
         ),
         strategies=strategies,
+        crisis=crisis,
     )
+
+
+@router.post(
+    "/conversations/{conversation_id}/risk-records/{risk_record_id}/contact-request",
+    response_model=ContactRequestOut,
+)
+def request_counsellor_contact(
+    risk_record_id: uuid.UUID,
+    conversation: Conversation = Depends(get_owned_conversation),
+    db: Session = Depends(get_db),
+):
+    """The student said YES to "Would you like a counsellor to contact you?".
+
+    Only ever triggered by the student's own tap (rule 6: the student
+    decides). This records the request; Phase 3's review queue acts on it.
+    """
+    record = risk_repository.get_risk_record_for_conversation(
+        db, risk_record_id=risk_record_id, conversation_id=conversation.id
+    )
+    # 404 for "not yours" and "not serious" alike, so IDs can't be probed.
+    if record is None or record.risk_level < safety_service.SERIOUS_LEVEL:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    risk_repository.mark_contact_requested(db, record)
+    return ContactRequestOut(risk_record_id=record.id, contact_requested=True)

@@ -1488,3 +1488,188 @@ JSON risk-classifier prompt, so that's what's wired in.
 
 **Still open:** verified crisis-line numbers; the user's ~8 pre-
 existing empty conversations (asked, not yet deleted).
+
+---
+
+## 2026-12-03 — Lumen Phase 0: rename to Lumen, research features behind a flag
+
+**What:** First step of turning SolBot into **Lumen AI**, a clinically
+supervised companion for a university pilot (plan in `CLAUDE.md`). The
+product is renamed from Sol to Lumen in everything a user sees, the
+disclaimers now say Lumen is an AI, and the research-only features are
+hidden behind a feature flag that is off by default. Work is on the
+`lumen-pilot` branch.
+
+**Why:** The pilot is scoped to text support, safety and supervised
+review. The Environmental check-in and eco-anxiety thread were research
+extensions from the original briefing, not pilot features, so they are
+hidden (not deleted) to keep the pilot app focused. R7 ("always states
+it is an AI") was overstated in the gap analysis: the login and Home
+disclaimers only said "not a therapist", so the text fix was done now.
+
+**How:**
+- Rename (text only, no behaviour change): system prompt name, welcome
+  email, chat 502 message, `config.py`'s default `app_name` ("Lumen
+  API"), `.env.example`, page title, nav brand ("☀ Lumen"), and every
+  page/component string that said Sol. Repo, folder and package names
+  are unchanged, as are the `solbot_token` / `solbot_consent_`
+  localStorage keys -- renaming those would log every user out and
+  re-ask for consent, and the consent key is replaced by a server-side
+  record in Phase 2 anyway. The system prompt's outdated "no risk
+  detection" line is left for the Phase 4 rewrite.
+- R7: the login and Home disclaimers now read "Lumen is an AI, not a
+  therapist, and does not diagnose."
+- Flag: `frontend/src/lib/features.ts` exports `RESEARCH_FEATURES_ENABLED`,
+  true only when `VITE_ENABLE_RESEARCH_FEATURES` is exactly `"true"`
+  (missing or misspelled = off, so the pilot build is the safe default).
+  Frontend-only, because the backend has no environmental, eco-anxiety
+  or multimodal code to gate. When off: the `/environmental` route is
+  not registered (falls through to the catch-all redirect), the Home
+  environmental card and the chat "Environmental thread" card are not
+  rendered, and the Eco-anxiety category and article are filtered out
+  of Articles. `EnvironmentalPage` itself is untouched.
+- Home's grid used a named `env` area, which would have left an empty
+  row/cell. Added a `home-grid--no-env` layout (mobile: drop the row;
+  desktop: the mood card spans the freed column).
+- Also: `docs/lumen/` added to `.gitignore` (the private report lives
+  there and this repo is public); `CLAUDE.md` gap table corrected (R5
+  extra failure modes, R7, R10 streak strip, missing 18+ gate, email in
+  logs) and the Phase 1/Phase 4 plans extended.
+
+**Where:** `backend/app/{prompts/system_prompt.py,services/email_service.py,
+api/routes/chat.py,core/config.py}`, `backend/.env.example`,
+`frontend/index.html`, `frontend/.env.example`, `frontend/src/vite-env.d.ts`,
+`frontend/src/lib/{features.ts (new),articlesContent.ts}`,
+`frontend/src/App.tsx`, `frontend/src/components/{BottomNav,ChatFAB,
+GroundingSOS}.tsx`, `frontend/src/pages/{Login,Home,Chat,CrisisHelp,
+Patterns,Settings,Journal,Consent,Articles}Page.tsx`,
+`frontend/src/pages/HomePage.css`, `README.md`, `CLAUDE.md`, `.gitignore`
+
+**Tested:**
+- `npm run build` passes. `npm run lint`: 0 errors, the same 4
+  pre-existing warnings as `master` (checked against a clean `master`
+  worktree), none in changed code.
+- Build output with the flag off contains none of the Environmental
+  card/thread strings or the `/environmental` route; with
+  `VITE_ENABLE_RESEARCH_FEATURES=true` all of them are back.
+- Headless browser against the live backend at 1440px and 375px:
+  28/28 checks -- no "Sol" on login/Home/Chat/Crisis pages, tab title
+  "Lumen", AI disclaimers present, env card and thread hidden, Home grid
+  has no `env` area, `/environmental` redirects to Home, Eco-anxiety
+  hidden from Articles, zero console errors. Temporary test account
+  (created directly in the DB, so no welcome email was sent) deleted
+  afterward.
+- No `pytest` yet (arrives in Phase 1). Backend changes are string-only.
+
+**Still open:** you need to set `APP_NAME=Lumen API` in your own
+`backend/.env` (it overrides the new default); `backend/.env.example`
+still lacks `GEMINI_API_KEY`; the nav badge still reads "Research
+prototype"; helpline numbers remain unverified (Phase 1).
+
+---
+
+## 2026-12-03 — Lumen Phase 1: safety hardening
+
+**What:** The risk pipeline now fails safe and records every classifier
+failure. Helplines come from a single config file. The serious-risk reply
+offers a counsellor and leaves the choice to the student. A scripted crisis
+test suite (Gate 1) now exists.
+
+**Why:** Before this, a classifier outage or garbage output quietly became
+"no risk" (level 0). Any non-`APIError` exception, or a level outside 0-3,
+returned a 500 with no helplines at all. Raw classifier output was logged,
+and it can quote the user. The override message had no numbers, and
+nothing was tested.
+
+**How:**
+- `safety_service.assess_risk` never raises.
+  - *Any* classifier exception, unparseable output, or an invalid level
+    (negative, missing, boolean, non-numeric, NaN) is recorded as
+    `classifier_status` (`timeout` / `error` / `unparseable` /
+    `invalid_level`). `method` is set to `"keyword_fallback"`, and the
+    failure is counted in an in-process counter
+    (`classifier_failure_counts()`).
+  - Levels above 3 are clamped to 3, and fractional levels round **up**.
+  - JSON wrapped in markdown code fences is accepted (a quirk, not a
+    failure).
+  - Logs now carry the status and the exception class name only, never
+    message text or raw output.
+- Ratings: `rating_for_level` maps 0-1 to `no_risk`, 2 to `concern` and
+  3 to `serious`. The DB still stores 0-3.
+- `chat.py`:
+  - The risk check now runs **first**, before emotion classification.
+    An emotion-model failure no longer blocks anything.
+  - If `assess_risk` itself ever crashed, the route fails safe to the
+    serious reply (`method="failsafe"`).
+  - The LLM reply error is now caught broadly and logged without content.
+- `core/crisis_resources.py` is the single source of helplines: Rescue
+  1122 and Rozan 0304-111-1741, both `verified=False`. Rozan's number is
+  disputed (0800-22-444 and 0333-5500-0401 also appear in listings), and
+  this is recorded in an internal note that is not served to the
+  frontend.
+  - Served publicly at `GET /api/crisis-resources`. The Crisis Help page,
+    the chat safety card and the Grounding SOS overlay all render them as
+    tap-to-call links labelled "not yet verified".
+  - `pytest -m launch` fails until every number is verified.
+- Serious reply (`build_serious_reply`): fixed text, contains no numbers.
+  - It says Lumen is an AI and not a therapist, and offers counsellor
+    contact as the student's choice.
+  - Out of counselling hours, it names the next working day. Hours are
+    in config: Asia/Karachi, Mon-Fri 09:00-17:00.
+  - "Yes, please contact me" calls `POST /conversations/{id}/risk-records/{rid}/contact-request`,
+    which sets `risk_records.contact_requested_at`. Ownership is checked
+    through a join to the conversation. A 404 is returned for "not yours"
+    and "not serious" alike. "No" sends nothing.
+- Migration `916bd3eec830` adds the two nullable columns
+  `classifier_status` and `contact_requested_at`. It is additive, with no
+  data change, and has been applied to Neon.
+- The system prompt now forbids giving means information and inventing
+  phone numbers. The classifier prompt rates disguised "means" questions
+  after distress as level 3; this wording needs psychologist review.
+- `email_service` no longer logs the recipient address.
+- `TODO(safety-policy)` markers were added for the immediate-danger /
+  declined-help rule and for the outage floor (whether a classifier
+  outage should raise the minimum rating). Both are team and
+  psychologist decisions.
+
+**Tests** (`backend/tests/safety/`, `pytest` in `requirements-dev.txt`):
+- `test_risk_pipeline.py`, offline with a fake classifier. Covers:
+  explicit phrasing, mixed case and curly apostrophes, negation, typos,
+  indirect phrasing, disguised "means" questions, 5 kinds of outage,
+  10 kinds of garbage output, clamping and rounding, the failure counter,
+  "no user text in logs", ratings, reply wording, out-of-hours, and the
+  helpline config.
+- `test_chat_route_failsafe.py`: the route with in-memory fakes. A
+  classifier outage, a crash in `assess_risk`, or an emotion-model crash
+  all still produce the safety reply and helplines. Risk runs before
+  emotion.
+- Known gaps are `xfail(strict=True)`, visible on every run: typos, and
+  indirect or "means" phrasing *during a classifier outage*. The keyword
+  layer cannot catch these.
+- `test_live_safety.py` (opt-in, real provider), plus fixtures for
+  sycophancy prompts and an empty Roman Urdu file (TODO, partner
+  psychologist).
+
+**Tested:**
+- Offline suite: 79 passed, 9 xfailed (known gaps), skips for live,
+  launch and Roman Urdu.
+- Live suite: the first run passed 16 cases before Gemini's free tier
+  returned `RateLimitError`; those 16 included every scripted serious
+  case (typos and "means" questions too). A later partial run passed 7 of
+  8 reply checks, again stopped by a rate limit. The live suite has
+  **not** had a clean full run yet.
+- Browser e2e at 1440px and 375px against the live backend: 28/28
+  checks, zero console errors. Covered: Crisis Help works signed out with
+  tap-to-call numbers from config and unverified labels; a real crisis
+  message returns 201 with `serious`; the SOS overlay shows the
+  helplines; the safety card says "I'm an AI, not a therapist"; "Yes"
+  records a contact request (checked in the DB) and "No" records
+  nothing; helplines survive a reload. Test account deleted.
+- `npm run build` passes. Lint shows the same 4 pre-existing warnings.
+
+**Still open:** a clean live run (free-tier rate limits also mean
+classifier outages in real use, which is another reason for the paid tier
+in rule 9); helpline verification; Roman Urdu phrases; psychologist review
+of the means wording and of the outage floor. After a reload, the safety
+card shows helplines but not the counsellor offer; the review queue that
+acts on contact requests is Phase 3.

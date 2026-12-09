@@ -31,8 +31,31 @@ export interface ChatEmotion {
 
 export interface ChatRisk {
   risk_level: number;
+  /** The report's three ratings: no_risk (0-1), concern (2), serious (3). */
+  rating: "no_risk" | "concern" | "serious";
   method: string;
+  classifier_status: string;
   rationale: string | null;
+}
+
+/** A helpline from the backend's single config (core/crisis_resources.py). */
+export interface CrisisResource {
+  name: string;
+  number: string;
+  /** Digits only, for the tel: link. */
+  dial: string;
+  description: string;
+  hours: string;
+  verified: boolean;
+  verified_on: string | null;
+  source: string;
+}
+
+/** Present only on a serious-risk reply. */
+export interface ChatCrisis {
+  risk_record_id: string;
+  resources: CrisisResource[];
+  within_counselling_hours: boolean;
 }
 
 export interface ChatResponse {
@@ -40,6 +63,7 @@ export interface ChatResponse {
   emotion: ChatEmotion;
   risk: ChatRisk;
   strategies: string[];
+  crisis: ChatCrisis | null;
 }
 
 export interface CheckIn {

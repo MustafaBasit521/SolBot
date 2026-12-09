@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { completeGroundingSession, createGroundingSession } from "../api/client";
 import "./GroundingSOS.css";
+import { HelplineList } from "./HelplineList";
 
 interface Phase {
   label: string;
@@ -94,6 +95,13 @@ export function GroundingSOS({ onClose }: Props) {
         I need help now
       </button>
 
+      {/* Helplines stay visible on every step: this overlay opens on top of
+          the safety card, so it must not hide the numbers (safety rule 3:
+          they come from the backend config, never hard-coded). */}
+      <div className="grounding-helplines">
+        <HelplineList compact />
+      </div>
+
       {step === "intensity" && (
         <div className="grounding-panel">
           <p className="grounding-eyebrow">Let's pause for a moment</p>
@@ -161,7 +169,7 @@ export function GroundingSOS({ onClose }: Props) {
           </p>
           <div className="grounding-actions">
             <button className="grounding-primary" onClick={() => finish(true)}>
-              Continue talking to Sol
+              Continue talking to Lumen
             </button>
             <button className="grounding-secondary" onClick={() => navigate("/crisis-help")}>
               I'd rather talk to a person

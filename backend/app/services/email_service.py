@@ -11,16 +11,16 @@ def _build_welcome_email(to_email: str, display_name: str | None) -> EmailMessag
     greeting = f"Hi {display_name}," if display_name else "Hi,"
 
     message = EmailMessage()
-    message["Subject"] = "Welcome to Sol"
+    message["Subject"] = "Welcome to Lumen"
     message["From"] = settings.mail_from or settings.smtp_username
     message["To"] = to_email
     message.set_content(
         f"{greeting}\n\n"
-        "Your Sol account has been created.\n\n"
-        "Sol is a supportive conversational assistant for emotional wellbeing. "
+        "Your Lumen account has been created.\n\n"
+        "Lumen is an AI companion for emotional wellbeing. "
         "It's not a therapist and doesn't diagnose -- it's here to listen and "
         "offer support when you want to talk something through.\n\n"
-        "-- The Sol team"
+        "-- The Lumen team"
     )
     return message
 
@@ -30,7 +30,7 @@ def send_welcome_email(to_email: str, display_name: str | None = None) -> None:
     never block or fail account creation, which is the actual point of
     this endpoint."""
     if not settings.smtp_username or not settings.smtp_password:
-        logger.warning("SMTP not configured; skipping welcome email to %s", to_email)
+        logger.warning("SMTP not configured; skipping welcome email")
         return
 
     message = _build_welcome_email(to_email, display_name)
@@ -40,5 +40,8 @@ def send_welcome_email(to_email: str, display_name: str | None = None) -> None:
             server.starttls()
             server.login(settings.smtp_username, settings.smtp_password)
             server.send_message(message)
-    except (smtplib.SMTPException, OSError):
-        logger.exception("Failed to send welcome email to %s", to_email)
+    except (smtplib.SMTPException, OSError) as exc:
+        # Rule 7: no email address (PII) in logs. Log the error type only --
+        # SMTP errors (e.g. SMTPRecipientsRefused) can carry the address in
+        # their message, so no traceback either.
+        logger.error("Failed to send welcome email (%s)", type(exc).__name__)

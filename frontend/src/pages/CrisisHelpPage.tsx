@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { BackArrow } from "../components/BackArrow";
+import { HelplineList } from "../components/HelplineList";
 import "./CrisisHelpPage.css";
 
 export function CrisisHelpPage() {
@@ -10,7 +11,7 @@ export function CrisisHelpPage() {
       <span className="crisis-badge">Get help now</span>
       <h1 className="crisis-heading">You don't have to go through this alone</h1>
       <p className="crisis-subtitle">
-        This page is always here, whether or not anything you've written triggered it. Sol is an
+        This page is always here, whether or not anything you've written triggered it. Lumen is an
         AI and can't keep you safe -- but real people and services can.
       </p>
 
@@ -34,9 +35,7 @@ export function CrisisHelpPage() {
               Trained people are available to talk this through with you, usually free and
               confidential.
             </p>
-            <span className="crisis-placeholder">
-              [ Crisis line numbers not yet configured -- awaiting verified regional numbers ]
-            </span>
+            <HelplineList />
           </div>
         </div>
 
@@ -53,7 +52,7 @@ export function CrisisHelpPage() {
       </div>
 
       <button className="crisis-back" onClick={() => navigate("/")}>
-        <BackArrow /> Back to Sol
+        <BackArrow /> Back to Lumen
       </button>
     </div>
   );

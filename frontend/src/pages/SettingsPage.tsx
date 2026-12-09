@@ -75,7 +75,7 @@ export function SettingsPage() {
             <div className="settings-row">
               <span className="settings-row-label">Privacy note</span>
               <span className="settings-row-action">
-                Your conversations are used to run Sol's emotion, risk, and support features.
+                Your conversations are used to run Lumen's emotion, risk, and support features.
                 They are not sold or shared with third parties.
               </span>
             </div>

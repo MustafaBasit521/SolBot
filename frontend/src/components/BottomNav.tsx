@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav className="bottom-nav">
       <span className="bottom-nav-brand" onClick={() => navigate("/")}>
-        ☀ Sol
+        ☀ Lumen
       </span>
       <div className="bottom-nav-items">
         {ITEMS.map((item) => (

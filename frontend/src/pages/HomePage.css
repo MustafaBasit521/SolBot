@@ -67,6 +67,18 @@
     "reminder";
 }
 
+/* Layout when the Environmental card is hidden (research features flag
+   off -- see lib/features.ts). Without this, the empty "env" area would
+   still reserve a grid row/cell and leave a visible gap. */
+.home-grid--no-env {
+  grid-template-areas:
+    "mood"
+    "trend"
+    "conversations"
+    "themes"
+    "reminder";
+}
+
 .home-area-mood {
   grid-area: mood;
 }
@@ -297,6 +309,12 @@
     grid-template-columns: 1.6fr 1fr 1fr;
     grid-template-areas:
       "mood env trend"
+      "conversations themes reminder";
+  }
+
+  .home-grid--no-env {
+    grid-template-areas:
+      "mood mood trend"
       "conversations themes reminder";
   }
 }
